@@ -1,10 +1,10 @@
 // Throwaway spike: does shaking a suitcase feel good in a Telegram Mini App?
 import Phaser from 'phaser';
-import { haptic, startShake, tg } from './shake';
+import { haptic, lastHapticMethod, startShake, tg } from './shake';
 
 // NOTE: measured on Android in Telegram: a hard shake peaks at ~76 m/s^2
 const MAX_STRENGTH = 80;
-const DEFAULT_THRESHOLD = 8; // m/s^2 above gravity; adjustable in-game with -/+
+const DEFAULT_THRESHOLD = 4; // m/s^2 above gravity; picked on a real Android phone, adjustable in-game with -/+
 const THRESHOLD_STEP = 2;
 const THRESHOLD_MIN = 2;
 const THRESHOLD_MAX = 40;
@@ -81,7 +81,7 @@ class ShakeScene extends Phaser.Scene {
       haptic(tier.haptic);
       const wobble = 3 + (strength / MAX_STRENGTH) * 12;
       this.tweens.add({ targets: this.bag, angle: Phaser.Math.FloatBetween(-wobble, wobble), duration: 60, yoyo: true });
-      this.info.setText(`Удары: ${this.hits}\nсила: ${tier.name} (${strength.toFixed(0)} м/с²)\nпик: ${this.peak.toFixed(0)}`);
+      this.info.setText(`Удары: ${this.hits}\nсила: ${tier.name} (${strength.toFixed(0)} м/с²)\nпик: ${this.peak.toFixed(0)}\nвибро: ${lastHapticMethod()}`);
     }
   }
 }

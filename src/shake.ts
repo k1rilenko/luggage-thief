@@ -16,9 +16,29 @@ export const tg: Tg | undefined = (window as unknown as { Telegram?: { WebApp?: 
 export type ShakeSource = 'telegram' | 'devicemotion' | 'none';
 export type ShakeHandler = (strength: number) => void; // strength in m/s^2, gravity removed
 
-export function haptic(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void {
-  if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
-  else navigator.vibrate?.(style === 'heavy' || style === 'rigid' ? 60 : 20);
+// NOTE: Telegram haptic styles feel almost identical on Android, so we prefer
+// navigator.vibrate where durations are explicit; Telegram haptic is the fallback.
+const VIBRATE_MS = { soft: 10, light: 20, medium: 45, rigid: 90, heavy: 180 } as const;
+
+export type HapticMethod = 'vibrate' | 'telegram' | 'none';
+let lastMethod: HapticMethod = 'none';
+
+export function lastHapticMethod(): HapticMethod {
+  return lastMethod;
+}
+
+export function haptic(style: keyof typeof VIBRATE_MS): void {
+  // navigator.vibrate returns false when blocked (no user gesture, unsupported, WebView policy)
+  if (typeof navigator.vibrate === 'function' && navigator.vibrate(VIBRATE_MS[style])) {
+    lastMethod = 'vibrate';
+    return;
+  }
+  if (tg?.HapticFeedback) {
+    tg.HapticFeedback.impactOccurred(style);
+    lastMethod = 'telegram';
+    return;
+  }
+  lastMethod = 'none';
 }
 
 export function startShake(onShake: ShakeHandler): Promise<ShakeSource> {
