@@ -16,8 +16,8 @@ export const tg: Tg | undefined = (window as unknown as { Telegram?: { WebApp?: 
 export type ShakeSource = 'telegram' | 'devicemotion' | 'none';
 export type ShakeHandler = (strength: number) => void; // strength in m/s^2, gravity removed
 
-// NOTE: Telegram haptic styles feel almost identical on Android, so we prefer
-// navigator.vibrate where durations are explicit; Telegram haptic is the fallback.
+// NOTE: tested on a real Android phone: Telegram haptic feels better than navigator.vibrate,
+// so Telegram is primary; navigator.vibrate is a fallback for clients without it.
 const VIBRATE_MS = { soft: 10, light: 20, medium: 45, rigid: 90, heavy: 180 } as const;
 
 export type HapticMethod = 'vibrate' | 'telegram' | 'none';
@@ -28,14 +28,14 @@ export function lastHapticMethod(): HapticMethod {
 }
 
 export function haptic(style: keyof typeof VIBRATE_MS): void {
-  // navigator.vibrate returns false when blocked (no user gesture, unsupported, WebView policy)
-  if (typeof navigator.vibrate === 'function' && navigator.vibrate(VIBRATE_MS[style])) {
-    lastMethod = 'vibrate';
-    return;
-  }
   if (tg?.HapticFeedback) {
     tg.HapticFeedback.impactOccurred(style);
     lastMethod = 'telegram';
+    return;
+  }
+  // navigator.vibrate returns false when blocked (no user gesture, unsupported, WebView policy)
+  if (typeof navigator.vibrate === 'function' && navigator.vibrate(VIBRATE_MS[style])) {
+    lastMethod = 'vibrate';
     return;
   }
   lastMethod = 'none';
